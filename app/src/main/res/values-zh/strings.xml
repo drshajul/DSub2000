@@ -415,10 +415,6 @@
     <string name="settings.max_bitrate_wifi">最大音频比特率-Wi-Fi</string>
     <string name="settings.max_video_bitrate_mobile">最大视频比特率-移动网络</string>
     <string name="settings.max_video_bitrate_wifi">最大视频比特率-Wi-Fi</string>
-    <string name="settings.media_button_summary">响应电话、耳机和蓝牙媒体按钮</string>
-    <string name="settings.media_button_title">媒体按钮</string>
-    <string name="settings.media_style_notification">系统通知栏样式</string>
-    <string name="settings.media_style_notification_summary">使用系统媒体通知样式（Android 5.0+）</string>
     <string name="settings.menu_options.delete_summary">删除缓存文件</string>
     <string name="settings.menu_options.download_summary">缓存当前曲目</string>
     <string name="settings.menu_options.pin_summary">永久缓存不会被自动移除</string>
@@ -503,8 +499,6 @@
     <string name="settings.song_press_play_last">添加到最后播放</string>
     <string name="settings.song_press_play_next">添加到下首播放</string>
     <string name="settings.song_press_play_single">播放点击歌曲</string>
-    <string name="settings.start_on_headphones">耳机插入时播放</string>
-    <string name="settings.start_on_headphones_summary">当耳机插入时开始播放。这会启用一个后台服务来检查耳机插入事件。</string>
     <string name="settings.sync_enabled">同步已启用</string>
     <string name="settings.sync_enabled_summary">是否定期检查播放列表或播客的更改</string>
     <string name="settings.sync_interval">同步间隔</string>
@@ -603,6 +597,4 @@
     <string name="widget.sdcard_busy">SD卡不可用</string>
     <string name="widget.sdcard_missing">没有SD卡</string>
     <string name="settings.menu_options.play_now_summary">立即播放选择曲目</string>
-    <string name="settings.heads_up_notification">浮动通知</string>
-    <string name="settings.heads_up_notification_summary">媒体通知使用浮动通知（Android 5.0+）</string>
 </resources>

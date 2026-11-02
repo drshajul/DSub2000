@@ -5,11 +5,42 @@
 		<item name="tickVisible">false</item>
 	</style>
 
-	<!-- Narrow text button, so several fit in one row on small screens. -->
-	<style name="Widget.DSub2000.Button.Compact" parent="Widget.Material3.Button.TextButton">
+	<!-- Tonal button without a minimum width or side padding, so several share one row on small screens. -->
+	<style name="Widget.DSub2000.Button.Compact" parent="Widget.Material3.Button.TonalButton">
 		<item name="android:minWidth">0dp</item>
-		<item name="android:insetLeft">0dp</item>
-		<item name="android:insetRight">0dp</item>
+		<item name="android:paddingLeft">0dp</item>
+		<item name="android:paddingRight">0dp</item>
+	</style>
+
+	<!-- Root of a custom dialog view; Material 3 dialogs inset their content by 24 dp. -->
+	<style name="DSub2000.DialogContent" parent="">
+		<item name="android:paddingLeft">24dp</item>
+		<item name="android:paddingRight">24dp</item>
+		<item name="android:paddingBottom">8dp</item>
+	</style>
+
+	<!-- Full width form field with the label as its floating hint, see FormTextInputLayout. -->
+	<style name="Widget.DSub2000.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+		<item name="android:layout_width">match_parent</item>
+		<item name="android:layout_height">wrap_content</item>
+		<item name="android:layout_marginTop">8dp</item>
+	</style>
+	<!-- Read only picker field; tapping it opens a selection dialog. -->
+	<style name="Widget.DSub2000.TextField.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+		<item name="android:layout_width">match_parent</item>
+		<item name="android:layout_height">wrap_content</item>
+		<item name="android:layout_marginTop">8dp</item>
+	</style>
+
+	<!-- Theme of the framework AlertDialogs built by the platform preferences. The Material 3
+	     framework overlays are full platform dialog themes (the default one is the dark
+	     Theme.Material.Dialog.Alert), and they keep the square platform window, which is
+	     replaced with the Material 3 shape and surface colour. -->
+	<style name="ThemeOverlay.DSub2000.Dialog.Framework" parent="ThemeOverlay.Material3.Dialog.Alert.Framework">
+		<item name="android:windowBackground">@drawable/dialog_background_m3</item>
+	</style>
+	<style name="ThemeOverlay.DSub2000.Dialog.Framework.Light" parent="ThemeOverlay.Material3.Light.Dialog.Alert.Framework">
+		<item name="android:windowBackground">@drawable/dialog_background_m3</item>
 	</style>
 
 	<!-- Material 3 header for the platform preference framework; applied through
@@ -42,26 +73,6 @@
 		<item name="android:layout_gravity">center</item>
 		<item name="android:scaleType">fitCenter</item>
 		<item name="android:padding">2dip</item>
-	</style>
-
-	<style name="NotificationButton.Expanded">
-		<item name="android:background">?android:selectableItemBackgroundBorderless</item>
-		<item name="android:layout_width">0dp</item>
-		<item name="android:layout_height">fill_parent</item>
-		<item name="android:layout_weight">1</item>
-		<item name="android:layout_gravity">center</item>
-		<item name="android:scaleType">fitCenter</item>
-		<item name="android:padding">2dip</item>
-	</style>
-
-	<style name="NotificationText.Title" parent="@android:style/TextAppearance.Material.Notification.Title"></style>
-	<style name="NotificationText.Content" parent="@android:style/TextAppearance.Material.Notification"></style>
-
-	<style name="NotificationLayoutDivider">
-		<item name="android:divider">@drawable/notification_divider</item>
-	</style>
-	<style name="NotificationDivider">
-		<item name="android:background">@drawable/notification_divider</item>
 	</style>
 
 	<style name="MoreButton" parent="@style/BasicButton">

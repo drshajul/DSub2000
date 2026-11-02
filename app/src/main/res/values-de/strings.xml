@@ -327,8 +327,6 @@
     <string name="settings.hide_media_title">Verstecke vor anderen</string>
     <string name="settings.hide_media_summary">Musikdateien vor anderen Apps verstecken.</string>
     <string name="settings.hide_media_toast">Wird aktiv bei der nächsten Mediensuche durch Android.</string>
-    <string name="settings.media_button_title">Medientasten</string>
-    <string name="settings.media_button_summary">Verwende Medientasten des Telefon, Freisprecheinrichtung und Bluetooth</string>
     <string name="settings.screen_lit_title">Bildschirm aktiv halten</string>
     <string name="settings.screen_lit_summary">Ein aktiver Bildschirm verbessert die Downloadgeschwindigkeit.</string>
 	<string name="settings.playlist_title">Wiedergeben</string>
@@ -419,8 +417,6 @@
 	<string name="settings.casting_proxy_summary">Sende alles über dieses Gerät als Proxy.  Dies umgeht Probleme mit selbstsignierten Zertifikaten.</string>
 	<string name="settings.rename_duplicates">Doppelte Medien umbenennen</string>
 	<string name="settings.rename_duplicates_summary">Für doppelte Medien den originalen Dateinamen verwenden, um diese auseinanderhalten zu können.</string>
-	<string name="settings.start_on_headphones">Starte bei Kopfhörer</string>
-	<string name="settings.start_on_headphones_summary">Starte automatisch, wenn ein Kopfhörer angeschlossen wird.</string>
 
 	<string name="shuffle.title">Mischen von</string>
 	<string name="shuffle.startYear">Startjahr:</string>

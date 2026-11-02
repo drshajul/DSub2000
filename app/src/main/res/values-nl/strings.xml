@@ -348,8 +348,6 @@
     <string name="settings.hide_media_title">Verberg voor andere</string>
     <string name="settings.hide_media_summary">Verberg muziek voor andere apps.</string>
     <string name="settings.hide_media_toast">Is actief wanneer Android de volgende keer je telefoon scant voor nieuwe muziek.</string>
-    <string name="settings.media_button_title">Mediaknoppen</string>
-    <string name="settings.media_button_summary">Reageer op telefoon, koptelefoon en bluetooth mediaknoppen</string>
     <string name="settings.screen_lit_title">Houd scherm aan</string>
     <string name="settings.screen_lit_summary">Houdt scherm aan tijdens het downloaden verbetert de download snelheid.</string>
 	<string name="settings.playlist_title">Afspelen</string>
@@ -450,8 +448,6 @@
 	<string name="settings.casting_proxy_summary">Stream alles via het apparaat als een proxy. Dit omzeilt problemen zoals zelf toegekende certificaten.</string>
 	<string name="settings.rename_duplicates">Hernoem dubbele nummers</string>
 	<string name="settings.rename_duplicates_summary">Hernoem dubbele nummers naar de originele bestandsnaam om ze te kunnen onderscheiden.</string>
-	<string name="settings.start_on_headphones">Start met koptelefoon</string>
-	<string name="settings.start_on_headphones_summary">Start als een koptelefoon gekoppeld wordt. Dit vereist het gebruik van een service bij het opstarten van de telefoon om de de koptelefoonplugin te monitoren, zelfs als Dsub niet gebruikt wordt.</string>
 	<string name="settings.color_action_bar">Kleur actiebalk</string>
 	<string name="settings.color_action_bar.summary">Kleur de actiebalk en statusbalk, of laat ze ongemoeid.</string>
 	<string name="settings.shuffle_by_album">Shuffle op basis van albums</string>

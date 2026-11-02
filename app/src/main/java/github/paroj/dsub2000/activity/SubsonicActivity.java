@@ -87,7 +87,6 @@ import github.paroj.dsub2000.fragments.AdminFragment;
 import github.paroj.dsub2000.fragments.SubsonicFragment;
 import github.paroj.dsub2000.fragments.UserFragment;
 import github.paroj.dsub2000.service.DownloadService;
-import github.paroj.dsub2000.service.HeadphoneListenerService;
 import github.paroj.dsub2000.service.MusicService;
 import github.paroj.dsub2000.service.MusicServiceFactory;
 import github.paroj.dsub2000.util.Constants;
@@ -244,7 +243,7 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 
 			@Override
 			public boolean onMenuItemSelected(@NonNull MenuItem item) {
-				if(drawerToggle != null && drawerToggle.onOptionsItemSelected(item)) {
+				if(drawerToggle != null && isDrawerToggleActive() && drawerToggle.onOptionsItemSelected(item)) {
 					return true;
 				} else if(item.getItemId() == android.R.id.home) {
 					onBackPressed();
@@ -297,12 +296,11 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 		if(drawerToggle != null) {
 			drawerToggle.syncState();
 		}
+	}
 
-		if(Util.shouldStartOnHeadphones(this)) {
-			Intent serviceIntent = new Intent();
-			serviceIntent.setClassName(this.getPackageName(), HeadphoneListenerService.class.getName());
-			this.startService(serviceIntent);
-		}
+	/** Whether the home button of the current action bar belongs to the drawer toggle. */
+	protected boolean isDrawerToggleActive() {
+		return true;
 	}
 
 	protected void createCustomActionBarView() {
@@ -633,6 +631,19 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 
 			return windowInsets;
 		});
+	}
+
+	/** Uses the main_toolbar of the layout as the action bar, in the custom action bar colour if one is set. */
+	protected void setUpMainToolbar() {
+		Toolbar mainToolbar = (Toolbar) findViewById(R.id.main_toolbar);
+		SharedPreferences prefs = Util.getPreferences(this);
+		if(prefs.getBoolean(Constants.PREFERENCES_KEY_COLOR_ACTION_BAR, true)) {
+			int color = prefs.getInt(Constants.PREFERENCES_KEY_ACTION_BAR_COLOR, -1);
+			if(color != -1) {
+				mainToolbar.setBackgroundColor(color);
+			}
+		}
+		setSupportActionBar(mainToolbar);
 	}
 
 	/** The padding a view has before the window insets are applied to it. */

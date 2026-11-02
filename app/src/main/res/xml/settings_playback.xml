@@ -42,18 +42,6 @@
 			android:key="persistentNotification"
 			android:defaultValue="true"/>
 
-		<github.paroj.dsub2000.view.MaterialSwitchPreference
-			android:title="@string/settings.heads_up_notification"
-			android:summary="@string/settings.heads_up_notification_summary"
-			android:key="headsUpNotification"
-			android:defaultValue="false"/>
-
-		<github.paroj.dsub2000.view.MaterialSwitchPreference
-			android:title="@string/settings.media_style_notification"
-			android:summary="@string/settings.media_style_notification_summary"
-			android:key="mediaStyleNotification"
-			android:defaultValue="true"/>
-
 		<ListPreference
 			android:title="@string/settings.song_press_action"
 			android:key="songPressAction"
@@ -161,27 +149,9 @@
 			android:defaultValue="true"/>
 
 		<github.paroj.dsub2000.view.MaterialSwitchPreference
-			android:title="@string/settings.media_button_title"
-			android:summary="@string/settings.media_button_summary"
-			android:key="mediaButtons"
-			android:defaultValue="true"/>
-
-		<github.paroj.dsub2000.view.MaterialSwitchPreference
 			android:title="@string/settings.gapless_playback"
 			android:summary="@string/settings.gapless_playback_summary"
 			android:key="gaplessPlayback"
 			android:defaultValue="true"/>
-
-		<github.paroj.dsub2000.view.MaterialSwitchPreference
-			android:title="@string/settings.start_on_headphones"
-			android:summary="@string/settings.start_on_headphones_summary"
-			android:key="startOnHeadphones"
-			android:defaultValue="false"/>
-
-		<github.paroj.dsub2000.view.MaterialSwitchPreference
-			android:title="@string/settings.usb_dac_exclusive_title"
-			android:summary="@string/settings.usb_dac_exclusive_summary"
-			android:key="usbDacExclusiveMode"
-			android:defaultValue="false"/>
 	</PreferenceCategory>
 </PreferenceScreen>

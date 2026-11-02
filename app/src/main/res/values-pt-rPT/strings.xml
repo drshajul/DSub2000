@@ -368,8 +368,6 @@
     <string name="settings.hide_media_title">Ocultar do resto</string>
     <string name="settings.hide_media_summary">Ocultar ficheiros de música das outras aplicações</string>
     <string name="settings.hide_media_toast">As mudanças terão efeito na próxima vez que o Android procure músicas no seu dispositivo.</string>
-    <string name="settings.media_button_title">Botões multimédia</string>
-    <string name="settings.media_button_summary">Responder aos botões multimédia do dispositivo, mãos livres e Bluetooth</string>
     <string name="settings.screen_lit_title">Manter ecrã ligado</string>
     <string name="settings.screen_lit_summary">Manter o ecrã ligado durante as transferências melhora a velocidade de transferência</string>
 	<string name="settings.playlist_title">Listas de reprodução</string>
@@ -477,8 +475,6 @@
 	<string name="settings.casting_proxy_summary">Transmitir tudo através do dispositivo como um proxy.  Isto evita problemas como o uso de certificados auto-assinados</string>
 	<string name="settings.rename_duplicates">Renomear faixas duplicadas</string>
 	<string name="settings.rename_duplicates_summary">Renomear as faixas duplicadas para o nome do ficheiro original para que as possa distinguir</string>
-	<string name="settings.start_on_headphones">Iniciar com os auscultadores</string>
-	<string name="settings.start_on_headphones_summary">Iniciar quando os auscultadores são ligados.  Isto requer o uso de um serviço que inicia com o arranque, para verificar o evento de ligação dos auscultadores mesmo quando o DSub2000 não está a ser executado</string>
 	<string name="settings.color_action_bar">Colorir barra de ações</string>
 	<string name="settings.color_action_bar.summary">Colorir ou não a barra de ações e a barra de estado</string>
 	<string name="settings.shuffle_by_album">Aleatorizar por álbum</string>
@@ -486,8 +482,6 @@
 	<string name="settings.shuffle_by_album.false">Aleatorizar todas as músicas juntas</string>
 	<string name="settings.casting_stream_original">Transmitir original</string>
 	<string name="settings.casting_stream_original_summary">Transmitir os ficheiros originais se suportado pelo dispositivo de transmissão</string>
-	<string name="settings.heads_up_notification">Notificações Heads Up (5.0+)</string>
-	<string name="settings.heads_up_notification_summary">Mostrar notificações de reprodução como notificações \"Heads Up\" (Android Lollipop+ apenas)</string>
 	<string name="settings.casting_cache">Cache durante a transmissão</string>
 	<string name="settings.casting_cache_summary">Adicionar à cache as músicas a reproduzir no momento da transmissão</string>
 	<string name="settings.casting.dlna_casting_enabled">Ativar DLNA</string>

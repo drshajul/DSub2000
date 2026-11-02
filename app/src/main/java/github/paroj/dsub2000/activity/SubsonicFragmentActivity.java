@@ -96,6 +96,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	private SlidingUpPanelLayout slideUpPanel;
 	private SlidingUpPanelLayout.PanelSlideListener panelSlideListener;
 	private boolean isPanelClosing = false;
+	private boolean nowPlayingToolbarActive = false;
 	private NowPlayingFragment nowPlayingFragment;
 	private SubsonicFragment secondaryFragment;
 	private Toolbar mainToolbar;
@@ -219,42 +220,30 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 		panelSlideListener = new SlidingUpPanelLayout.PanelSlideListener() {
 			@Override
 			public void onPanelSlide(View panel, float slideOffset) {
-
+				updateBarFade(slideOffset);
 			}
 
 			@Override
 			public void onPanelStateChanged(View panel, SlidingUpPanelLayout.PanelState previousState, SlidingUpPanelLayout.PanelState newState) {
 				switch (newState) {
+					case DRAGGING:
+						// Switch the action bar while its toolbar is still out of sight, so that the
+						// toolbars look final during the slide instead of changing at the end of it.
+						if(previousState == SlidingUpPanelLayout.PanelState.COLLAPSED) {
+							showNowPlayingToolbar();
+						} else if(previousState == SlidingUpPanelLayout.PanelState.EXPANDED) {
+							showMainToolbar();
+						}
+						break;
 					case COLLAPSED:
 						isPanelClosing = false;
-						if(bottomBar.getVisibility() == View.GONE) {
-							bottomBar.setVisibility(View.VISIBLE);
-							nowPlayingToolbar.setVisibility(View.GONE);
-							nowPlayingFragment.setPrimaryFragment(false);
-							setSupportActionBar(mainToolbar);
-							recreateSpinner();
-						}
+						showMainToolbar();
+						updateBarFade(0f);
 						break;
 					case EXPANDED:
 						isPanelClosing = false;
-						currentFragment.stopActionMode();
-
-						// Disable custom view before switching
-						getSupportActionBar().setDisplayShowCustomEnabled(false);
-						getSupportActionBar().setDisplayShowTitleEnabled(true);
-
-						bottomBar.setVisibility(View.GONE);
-						nowPlayingToolbar.setVisibility(View.VISIBLE);
-						setSupportActionBar(nowPlayingToolbar);
-
-						if(secondaryFragment == null) {
-							nowPlayingFragment.setPrimaryFragment(true);
-						} else {
-							secondaryFragment.setPrimaryFragment(true);
-						}
-
-						drawerToggle.setDrawerIndicatorEnabled(false);
-						getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+						showNowPlayingToolbar();
+						updateBarFade(1f);
 						break;
 				}
 			}
@@ -563,7 +552,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 
 	@Override
 	public SubsonicFragment getCurrentFragment() {
-		if(slideUpPanel.getPanelState() == SlidingUpPanelLayout.PanelState.EXPANDED) {
+		if(nowPlayingToolbarActive) {
 			if(secondaryFragment == null) {
 				return nowPlayingFragment;
 			} else {
@@ -610,7 +599,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 
 	@Override
 	public void setTitle(CharSequence title) {
-		if(slideUpPanel.getPanelState() == SlidingUpPanelLayout.PanelState.EXPANDED) {
+		if(nowPlayingToolbarActive) {
 			getSupportActionBar().setTitle(title);
 		} else {
 			super.setTitle(title);
@@ -657,6 +646,58 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 		if(drawerToggle != null) {
 			drawerToggle.setDrawerIndicatorEnabled(true);
 		}
+	}
+
+	@Override
+	protected boolean isDrawerToggleActive() {
+		return !nowPlayingToolbarActive;
+	}
+
+	/**
+	 * Fades through from the collapsed bar to the now playing toolbar. The bar is gone by the time the
+	 * toolbar starts to appear, so that the two titles are never shown on top of each other.
+	 */
+	private void updateBarFade(float slideOffset) {
+		float barAlpha = Math.max(0f, 1f - slideOffset * 2f);
+		float toolbarAlpha = Math.max(0f, slideOffset * 2f - 1f);
+		bottomBar.setAlpha(barAlpha);
+		bottomBar.setVisibility(barAlpha > 0f ? View.VISIBLE : View.INVISIBLE);
+		nowPlayingToolbar.setAlpha(toolbarAlpha);
+		nowPlayingToolbar.setVisibility(toolbarAlpha > 0f ? View.VISIBLE : View.INVISIBLE);
+	}
+
+	private void showNowPlayingToolbar() {
+		if(nowPlayingToolbarActive) {
+			return;
+		}
+		nowPlayingToolbarActive = true;
+		currentFragment.stopActionMode();
+
+		// The main toolbar keeps its title, spinner and drawer icon, as it is seen again during the slide back.
+		setSupportActionBar(nowPlayingToolbar);
+
+		if(secondaryFragment == null) {
+			nowPlayingFragment.setPrimaryFragment(true);
+		} else {
+			secondaryFragment.setPrimaryFragment(true);
+		}
+
+		getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+	}
+
+	private void showMainToolbar() {
+		if(!nowPlayingToolbarActive) {
+			return;
+		}
+		nowPlayingToolbarActive = false;
+		nowPlayingFragment.setPrimaryFragment(false);
+
+		// The new action bar does not know about the spinner of the previous one and would add a second one.
+		if(actionBarSpinner != null && actionBarSpinner.getParent() == mainToolbar) {
+			mainToolbar.removeView(actionBarSpinner);
+		}
+		setSupportActionBar(mainToolbar);
+		recreateSpinner();
 	}
 
 	@Override
@@ -951,7 +992,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	}
 
 	public Toolbar getActiveToolbar() {
-		return slideUpPanel.getPanelState() == SlidingUpPanelLayout.PanelState.EXPANDED ? nowPlayingToolbar : mainToolbar;
+		return nowPlayingToolbarActive ? nowPlayingToolbar : mainToolbar;
 	}
 
 	@Override

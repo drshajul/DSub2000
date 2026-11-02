@@ -33,6 +33,7 @@ import android.preference.EditTextPreference;
 import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -43,6 +44,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 
+import com.google.android.material.button.MaterialButton;
+
 import java.io.File;
 import java.net.URL;
 import java.text.DecimalFormat;
@@ -52,7 +55,6 @@ import java.util.Map;
 import github.paroj.dsub2000.R;
 import github.paroj.dsub2000.activity.SubsonicActivity;
 import github.paroj.dsub2000.service.DownloadService;
-import github.paroj.dsub2000.service.HeadphoneListenerService;
 import github.paroj.dsub2000.service.MusicService;
 import github.paroj.dsub2000.service.MusicServiceFactory;
 import github.paroj.dsub2000.util.Constants;
@@ -66,6 +68,7 @@ import github.paroj.dsub2000.view.CacheLocationPreference;
 import github.paroj.dsub2000.view.ColorPickerPreference;
 import github.paroj.dsub2000.view.ErrorDialog;
 import github.paroj.dsub2000.view.EditPasswordPreference;
+import github.paroj.dsub2000.view.MaterialEditTextPreference;
 import github.paroj.dsub2000.view.MaterialSwitchPreference;
 
 public class SettingsFragment extends PreferenceCompatFragment implements SharedPreferences.OnSharedPreferenceChangeListener {
@@ -116,12 +119,6 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 	public void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
 
-		MaterialSwitchPreference mediaButtons = (MaterialSwitchPreference) findPreference("mediaButtons");
-		if (mediaButtons != null) {
-			PreferenceCategory otherCategory = (PreferenceCategory) findPreference("otherSettings");
-			otherCategory.removePreference(mediaButtons);
-		}
-
 		int instance = this.getArguments().getInt(Constants.PREFERENCES_KEY_SERVER_INSTANCE, -1);
 		if (instance != -1) {
 			PreferenceScreen preferenceScreen = expandServer(instance);
@@ -138,6 +135,27 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 
 		SharedPreferences prefs = Util.getPreferences(context);
 		prefs.unregisterOnSharedPreferenceChangeListener(this);
+	}
+
+	/** Removes a preference from the group holding it, as Preference.getParent() needs Android 8. */
+	private void removePreference(String key) {
+		Preference preference = findPreference(key);
+		PreferenceScreen screen = getPreferenceScreen();
+		if(preference != null && screen != null) {
+			removeFromGroup(screen, preference);
+		}
+	}
+	private static boolean removeFromGroup(PreferenceGroup group, Preference preference) {
+		if(group.removePreference(preference)) {
+			return true;
+		}
+		for(int i = 0; i < group.getPreferenceCount(); i++) {
+			Preference child = group.getPreference(i);
+			if(child instanceof PreferenceGroup && removeFromGroup((PreferenceGroup) child, preference)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override
@@ -194,15 +212,6 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 			DownloadService downloadService = DownloadService.getInstance();
 			if(downloadService != null) {
 				downloadService.reapplyVolume();
-			}
-		} else if(Constants.PREFERENCES_KEY_START_ON_HEADPHONES.equals(key)) {
-			Intent serviceIntent = new Intent();
-			serviceIntent.setClassName(context.getPackageName(), HeadphoneListenerService.class.getName());
-
-			if(sharedPreferences.getBoolean(key, false)) {
-				context.startService(serviceIntent);
-			} else {
-				context.stopService(serviceIntent);
 			}
 		} else if(Constants.PREFERENCES_KEY_THEME.equals(key)) {
 			String value = sharedPreferences.getString(key, null);
@@ -293,6 +302,12 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
         colorActionBar = (MaterialSwitchPreference) this.findPreference(Constants.PREFERENCES_KEY_COLOR_ACTION_BAR);
         actionBarColor = (ColorPickerPreference) this.findPreference(Constants.PREFERENCES_KEY_ACTION_BAR_COLOR);
         actionBarColorNowPlaying = (ColorPickerPreference) this.findPreference(Constants.PREFERENCES_KEY_ACTION_BAR_NOW_PLAYING_COLOR);
+
+		// Settings that do not apply to every supported Android version
+		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			// The cache lives in the app's own folder, which the media store does not index
+			removePreference(Constants.PREFERENCES_KEY_HIDE_MEDIA);
+		}
 
 		settings = Util.getPreferences(context);
 		serverCount = settings.getInt(Constants.PREFERENCES_KEY_SERVER_COUNT, 1);
@@ -551,7 +566,7 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 		screen.setTitle(R.string.settings_server_unused);
 		screen.setKey(Constants.PREFERENCES_KEY_SERVER_KEY + instance);
 
-		final EditTextPreference serverNamePreference = new EditTextPreference(context);
+		final EditTextPreference serverNamePreference = new MaterialEditTextPreference(context);
 		serverNamePreference.setKey(Constants.PREFERENCES_KEY_SERVER_NAME + instance);
 		serverNamePreference.setDefaultValue(getResources().getString(R.string.settings_server_unused));
 		serverNamePreference.setTitle(R.string.settings_server_name);
@@ -563,7 +578,7 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 
 		serverNamePreference.setSummary(serverNamePreference.getText());
 
-		final EditTextPreference serverUrlPreference = new EditTextPreference(context);
+		final EditTextPreference serverUrlPreference = new MaterialEditTextPreference(context);
 		serverUrlPreference.setKey(Constants.PREFERENCES_KEY_SERVER_URL + instance);
 		serverUrlPreference.getEditText().setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 		serverUrlPreference.setDefaultValue("http://yourhost");
@@ -577,7 +592,7 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 		serverUrlPreference.setSummary(serverUrlPreference.getText());
 		screen.setSummary(serverUrlPreference.getText());
 
-		final EditTextPreference serverLocalNetworkSSIDPreference = new EditTextPreference(context) {
+		final EditTextPreference serverLocalNetworkSSIDPreference = new MaterialEditTextPreference(context) {
 			@Override
 			protected void onAddEditTextToDialogView(View dialogView, final EditText editText) {
 				super.onAddEditTextToDialogView(dialogView, editText);
@@ -587,7 +602,7 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 					ActivityCompat.requestPermissions(context, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, SubsonicActivity.PERMISSIONS_REQUEST_LOCATION);
 				}
 
-				Button defaultButton = new Button(getContext());
+				Button defaultButton = new MaterialButton(getContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
 				defaultButton.setText(internalSSIDDisplay);
 				defaultButton.setOnClickListener(new View.OnClickListener() {
 					@Override
@@ -602,7 +617,7 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 		serverLocalNetworkSSIDPreference.setTitle(R.string.settings_server_local_network_ssid);
 		serverLocalNetworkSSIDPreference.setDialogTitle(R.string.settings_server_local_network_ssid);
 
-		final EditTextPreference serverInternalUrlPreference = new EditTextPreference(context);
+		final EditTextPreference serverInternalUrlPreference = new MaterialEditTextPreference(context);
 		serverInternalUrlPreference.setKey(Constants.PREFERENCES_KEY_SERVER_INTERNAL_URL + instance);
 		serverInternalUrlPreference.getEditText().setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 		serverInternalUrlPreference.setDefaultValue("");
@@ -610,7 +625,7 @@ public class SettingsFragment extends PreferenceCompatFragment implements Shared
 		serverInternalUrlPreference.setDialogTitle(R.string.settings_server_internal_address);
 		serverInternalUrlPreference.setSummary(serverInternalUrlPreference.getText());
 
-		final EditTextPreference serverUsernamePreference = new EditTextPreference(context);
+		final EditTextPreference serverUsernamePreference = new MaterialEditTextPreference(context);
 		serverUsernamePreference.setKey(Constants.PREFERENCES_KEY_USERNAME + instance);
 		serverUsernamePreference.setTitle(R.string.settings_server_username);
 		serverUsernamePreference.setDialogTitle(R.string.settings_server_username);
