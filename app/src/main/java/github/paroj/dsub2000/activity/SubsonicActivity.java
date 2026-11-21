@@ -76,6 +76,8 @@ import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import java.io.File;
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -129,6 +131,10 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 	Spinner actionBarSpinner;
 	ArrayAdapter<CharSequence> spinnerAdapter;
 	ViewGroup rootView;
+	/** How far the now playing panel is expanded, from 0 when collapsed to 1 when expanded. */
+	private float nowPlayingExpansion;
+	/** Applies the system bar insets to the now playing swipe target for the current expansion. */
+	private Runnable swipeTargetInsetUpdater;
 	DrawerLayout drawer;
 	ActionBarDrawerToggle drawerToggle;
 	NavigationView drawerList;
@@ -415,6 +421,9 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 						case R.id.drawer_internet_radio_stations:
 							drawerItemSelected("Internet Radio");
 							return true;
+						case R.id.drawer_videos:
+							drawerItemSelected("Video");
+							return true;
 						case R.id.drawer_shares:
 							drawerItemSelected("Share");
 							return true;
@@ -602,12 +611,19 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 				}
 			}
 			if(swipeTarget != null) {
-				// The bar itself stays coloured below and beside the buttons, so only its content is lifted.
-				swipeTarget.setPadding(swipeTargetPadding.left + bars.left, swipeTargetPadding.top, swipeTargetPadding.right + bars.right, swipeTargetPadding.bottom + bars.bottom);
-				// The collapsed bar is swapped for the taller now playing toolbar, which also paints the
-				// status bar, once the panel is expanded. Keep room for it in both states so that the
-				// content below the bar does not have to be re-laid out at the end of the slide.
-				swipeTarget.setMinimumHeight(nowPlayingToolbarHeight + bars.top + bars.bottom);
+				swipeTargetInsetUpdater = () -> {
+					// The collapsed bar sits above the navigation bar and stays coloured below the buttons,
+					// so its content is lifted by the bottom inset. The expanded toolbar sits at the top of
+					// the screen, where that room would only push the now playing content down. Give it up
+					// along the slide, so that the content follows the panel instead of jumping at the end.
+					int bottom = Math.round(bars.bottom * (1f - nowPlayingExpansion));
+					swipeTarget.setPadding(swipeTargetPadding.left + bars.left, swipeTargetPadding.top, swipeTargetPadding.right + bars.right, swipeTargetPadding.bottom + bottom);
+					// The collapsed bar is swapped for the taller now playing toolbar, which also paints the
+					// status bar, once the panel is expanded. Keep room for it in both states so that the
+					// content below the bar does not have to be re-laid out at the end of the slide.
+					swipeTarget.setMinimumHeight(nowPlayingToolbarHeight + bars.top + bottom);
+				};
+				swipeTargetInsetUpdater.run();
 				if(panel instanceof SlidingUpPanelLayout) {
 					((SlidingUpPanelLayout) panel).setPanelHeight(panelHeight + bars.bottom);
 				}
@@ -631,6 +647,17 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 
 			return windowInsets;
 		});
+	}
+
+	/**
+	 * Tells how far the now playing panel is expanded, from 0 when collapsed to 1 when expanded, so that
+	 * the room kept for the navigation bar below the collapsed bar can follow the slide.
+	 */
+	protected void setNowPlayingExpansion(float expansion) {
+		nowPlayingExpansion = expansion;
+		if(swipeTargetInsetUpdater != null) {
+			swipeTargetInsetUpdater.run();
+		}
 	}
 
 	/** Uses the main_toolbar of the layout as the action bar, in the custom action bar colour if one is set. */
@@ -769,7 +796,11 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 	}
 
 	private void populateTabs() {
-		drawerList.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+		updateDrawerMenu(this::populateTabsMenu);
+
+		showingTabs = true;
+	}
+	private void populateTabsMenu() {
 		drawerList.getMenu().clear();
 		drawerList.inflateMenu(R.menu.drawer_navigation);
 
@@ -777,6 +808,7 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 		boolean podcastsEnabled = prefs.getBoolean(Constants.PREFERENCES_KEY_PODCASTS_ENABLED, true);
 		boolean bookmarksEnabled = prefs.getBoolean(Constants.PREFERENCES_KEY_BOOKMARKS_ENABLED, true) && !Util.isOffline(this) && ServerInfo.canBookmark(this);
 		boolean internetRadioEnabled = prefs.getBoolean(Constants.PREFERENCES_KEY_INTERNET_RADIO_ENABLED, true) && !Util.isOffline(this) && ServerInfo.canInternetRadio(this);
+		boolean videosEnabled = !Util.isOffline(this) && ServerInfo.checkServerVersion(this, "1.8");
 		boolean sharedEnabled = prefs.getBoolean(Constants.PREFERENCES_KEY_SHARED_ENABLED, true) && !Util.isOffline(this);
 		boolean chatEnabled = prefs.getBoolean(Constants.PREFERENCES_KEY_CHAT_ENABLED, true) && !Util.isOffline(this);
 		boolean adminEnabled = prefs.getBoolean(Constants.PREFERENCES_KEY_ADMIN_ENABLED, true) && !Util.isOffline(this);
@@ -809,6 +841,9 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 		if(!internetRadioEnabled) {
 			setDrawerItemVisible(R.id.drawer_internet_radio_stations, false);
 		}
+		if(!videosEnabled) {
+			setDrawerItemVisible(R.id.drawer_videos, false);
+		}
 		if(!sharedEnabled) {
 			setDrawerItemVisible(R.id.drawer_shares, false);
 		}
@@ -826,12 +861,13 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 			}
 		}
 		drawerHeaderToggle.setImageResource(R.drawable.main_select_server);
-		drawerList.post(() -> drawerList.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO));
-
-		showingTabs = true;
 	}
 	private void populateServers() {
-		drawerList.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+		updateDrawerMenu(this::populateServersMenu);
+
+		showingTabs = false;
+	}
+	private void populateServersMenu() {
 		drawerList.getMenu().clear();
 
 		int serverCount = Util.getServerCount(this);
@@ -844,14 +880,48 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 		}
 		drawerList.getMenu().setGroupCheckable(MENU_GROUP_SERVER, true, true);
 		drawerHeaderToggle.setImageResource(R.drawable.main_select_tabs);
-		drawerList.post(() -> drawerList.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO));
+	}
 
-		showingTabs = false;
+	/**
+	 * Applies a change to the drawer menu after dropping the adapter positions that
+	 * NavigationMenuPresenter stored in the menu item views' accessibility delegates.
+	 *
+	 * The presenter binds the position into the delegate of every item it binds.  When the menu
+	 * shrinks, views that have not been rebound yet still report their old position, so an
+	 * accessibility prefetch of the drawer throws IndexOutOfBoundsException from
+	 * getItemViewType().  Clearing the delegates makes those views harmless until the adapter
+	 * binds them again with their new position.
+	 */
+	private void updateDrawerMenu(Runnable update) {
+		RecyclerView menuList = findMenuList(drawerList);
+		if(menuList != null) {
+			for(int i = 0; i < menuList.getChildCount(); i++) {
+				ViewCompat.setAccessibilityDelegate(menuList.getChildAt(i), null);
+			}
+		}
+
+		update.run();
+	}
+	private static RecyclerView findMenuList(ViewGroup view) {
+		for(int i = 0; i < view.getChildCount(); i++) {
+			View child = view.getChildAt(i);
+			if(child instanceof RecyclerView) {
+				return (RecyclerView) child;
+			}
+			if(child instanceof ViewGroup) {
+				RecyclerView found = findMenuList((ViewGroup) child);
+				if(found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
 	}
 	private void setDrawerItemVisible(int id, boolean visible) {
 		MenuItem item = drawerList.getMenu().findItem(id);
-		if(item != null) {
-			item.setVisible(visible);
+		if(item != null && item.isVisible() != visible) {
+			// Hiding an item removes it from the adapter, so update it like a menu rebuild
+			updateDrawerMenu(() -> item.setVisible(visible));
 		}
 	}
 
@@ -1378,6 +1448,13 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 		offline.commit();
 	}
 	
+	/**
+	 * @return the view a snackbar is shown above, null to show it at the bottom of the screen
+	 */
+	public View getSnackbarAnchor() {
+		return null;
+	}
+
 	public int getDrawerItemId(String fragmentType) {
 		if(fragmentType == null) {
 			return R.id.drawer_home;
@@ -1396,6 +1473,8 @@ public class SubsonicActivity extends AppCompatActivity implements OnItemSelecte
 				return R.id.drawer_bookmarks;
 			case "Internet Radio":
 				return R.id.drawer_internet_radio_stations;
+			case "Video":
+				return R.id.drawer_videos;
 			case "Share":
 				return R.id.drawer_shares;
 			case "Chat":

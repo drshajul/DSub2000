@@ -69,6 +69,7 @@ import github.paroj.dsub2000.fragments.SelectInternetRadioStationFragment;
 import github.paroj.dsub2000.fragments.SelectPlaylistFragment;
 import github.paroj.dsub2000.fragments.SelectPodcastsFragment;
 import github.paroj.dsub2000.fragments.SelectShareFragment;
+import github.paroj.dsub2000.fragments.SelectVideoFragment;
 import github.paroj.dsub2000.fragments.SubsonicFragment;
 import github.paroj.dsub2000.service.DownloadFile;
 import github.paroj.dsub2000.service.DownloadService;
@@ -664,6 +665,7 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 		bottomBar.setVisibility(barAlpha > 0f ? View.VISIBLE : View.INVISIBLE);
 		nowPlayingToolbar.setAlpha(toolbarAlpha);
 		nowPlayingToolbar.setVisibility(toolbarAlpha > 0f ? View.VISIBLE : View.INVISIBLE);
+		setNowPlayingExpansion(slideOffset);
 	}
 
 	private void showNowPlayingToolbar() {
@@ -701,6 +703,16 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 	}
 
 	@Override
+	public View getSnackbarAnchor() {
+		// Keep the collapsed now playing bar visible, an expanded one fills the screen anyway
+		if(slideUpPanel != null && slideUpPanel.getPanelState() == SlidingUpPanelLayout.PanelState.COLLAPSED
+				&& slideUpSwipeTarget != null && slideUpSwipeTarget.getVisibility() == View.VISIBLE) {
+			return slideUpSwipeTarget;
+		}
+		return null;
+	}
+
+	@Override
 	public void openNowPlaying() {
 		slideUpPanel.setPanelState(SlidingUpPanelLayout.PanelState.EXPANDED);
 	}
@@ -723,6 +735,8 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 			return new SelectBookmarkFragment();
 		} else if("Internet Radio".equals(fragmentType)) {
 			return new SelectInternetRadioStationFragment();
+		} else if("Video".equals(fragmentType)) {
+			return new SelectVideoFragment();
 		} else if("Share".equals(fragmentType)) {
 			return new SelectShareFragment();
 		} else if("Admin".equals(fragmentType)) {
@@ -1004,9 +1018,9 @@ public class SubsonicFragmentActivity extends SubsonicActivity implements Downlo
 			song = currentPlaying.getSong();
 			trackView.setText(song.getTitle());
 
-			if(song.getArtist() != null) {
+			if(song.getDisplayArtist() != null) {
 				artistView.setVisibility(View.VISIBLE);
-				artistView.setText(song.getArtist());
+				artistView.setText(song.getDisplayArtist());
 			} else {
 				artistView.setVisibility(View.GONE);
 			}

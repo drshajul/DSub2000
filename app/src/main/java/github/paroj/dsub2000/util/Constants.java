@@ -33,8 +33,14 @@ public final class Constants {
     // Note: Keep it as low as possible to maintain compatibility with older servers.
     public static final String REST_PROTOCOL_VERSION_SUBSONIC = "1.2.0";
 	public static final String REST_PROTOCOL_VERSION_MADSONIC = "2.0.0";
-    public static final String REST_CLIENT_ID = "DSub";
-    public static final String CHROMECAST_CLIENT_ID = "DSubCC";
+    // The legacy-client lists on servers still match the old "DSub" name, so
+    // older installations keep receiving the compatibility response while this
+    // build opts into the full OpenSubsonic response.
+    public static final String REST_CLIENT_ID = "DSub2000";
+    public static final String CHROMECAST_CLIENT_ID = "DSub2000CC";
+
+	// OpenSubsonic extension used for the track-level song lists
+	public static final String OPENSUBSONIC_EXTENSION_SONG_LISTS = "songListsNCM";
 	public static final String LAST_VERSION = "subsonic.version";
 
     // Names for intent extras.
@@ -173,6 +179,7 @@ public final class Constants {
 	public static final String PREFERENCES_KEY_REPLAY_GAIN_UNTAGGED = "replayGainUntagged2";
 	public static final String PREFERENCES_KEY_REPLAY_GAIN_TYPE= "replayGainType";
 	public static final String PREFERENCES_KEY_ALBUMS_PER_FOLDER = "albumsPerFolder";
+	public static final String PREFERENCES_KEY_MAIN_SHOW_SONGS = "mainShowSongs";
 	public static final String PREFERENCES_KEY_CAST_PROXY = "castProxy";
 	public static final String PREFERENCES_KEY_DISABLE_EXIT_PROMPT = "disableExitPrompt";
 	public static final String PREFERENCES_KEY_RENAME_DUPLICATES = "renameDuplicates";

@@ -55,7 +55,10 @@ public class DownloadFile implements BufferFile {
     private boolean save;
 	private boolean failedDownload = false;
     private int failed = 0;
-    private int bitRate;
+    // Looking up the maximum bit rate asks the system for the active network, which is
+    // too slow to repeat for every song while a large playlist is queued (issue #135).
+    private static final int UNKNOWN_BITRATE = -1;
+    private int bitRate = UNKNOWN_BITRATE;
 	private boolean isPlaying = false;
 	private boolean saveWhenDone = false;
 	private boolean completeWhenDone = false;
@@ -64,13 +67,16 @@ public class DownloadFile implements BufferFile {
 	private boolean rateLimit = false;
 
     public DownloadFile(Context context, MusicDirectory.Entry song, boolean save) {
+        this(context, song, save, FileUtil.getSongFiles(context, song));
+    }
+
+    DownloadFile(Context context, MusicDirectory.Entry song, boolean save, FileUtil.SongFiles files) {
         this.context = context;
         this.song = song;
         this.save = save;
-        saveFile = FileUtil.getSongFile(context, song);
-        bitRate = getActualBitrate();
-        partialFile = FileUtil.getSongFile(context, song, "partial");
-        completeFile = FileUtil.getSongFile(context, song, "complete");
+        saveFile = files.save();
+        partialFile = files.partial();
+        completeFile = files.complete();
         mediaStoreService = new MediaStoreService(context);
     }
 
@@ -89,7 +95,7 @@ public class DownloadFile implements BufferFile {
      * Returns the effective bit rate.
      */
     public int getBitRate() {
-		if(!partialFile.exists()) {
+		if(bitRate == UNKNOWN_BITRATE || !partialFile.exists()) {
 			bitRate = getActualBitrate();
 		}
         if (bitRate > 0) {
@@ -184,7 +190,7 @@ public class DownloadFile implements BufferFile {
 		// song to db so we can use their serverId for offline scrobbling
     	FileUtil.createDirectoryForParent(saveFile);
         failedDownload = false;
-		if(!partialFile.exists()) {
+		if(bitRate == UNKNOWN_BITRATE || !partialFile.exists()) {
 			bitRate = getActualBitrate();
 		}
 		downloadTask = new DownloadTask(context, highPerformanceWifi);

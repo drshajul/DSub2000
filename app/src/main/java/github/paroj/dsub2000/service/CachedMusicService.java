@@ -26,6 +26,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import android.content.Context;
@@ -92,6 +93,12 @@ public class CachedMusicService implements MusicService {
     public void ping(Context context, ProgressListener progressListener) throws Exception {
         checkSettingsChanged(context);
         musicService.ping(context, progressListener);
+    }
+
+    @Override
+    public Set<String> getOpenSubsonicExtensions(Context context, ProgressListener progressListener) throws Exception {
+        checkSettingsChanged(context);
+        return musicService.getOpenSubsonicExtensions(context, progressListener);
     }
 
     @Override
@@ -683,8 +690,8 @@ public class CachedMusicService implements MusicService {
 	}
 
 	@Override
-	public MusicDirectory getSongList(String type, int size, int offset, Context context, ProgressListener progressListener) throws Exception {
-		return musicService.getSongList(type, size, offset, context, progressListener);
+	public MusicDirectory getSongList(String type, String extra, int size, int offset, Context context, ProgressListener progressListener) throws Exception {
+		return musicService.getSongList(type, extra, size, offset, context, progressListener);
 	}
 
 	@Override

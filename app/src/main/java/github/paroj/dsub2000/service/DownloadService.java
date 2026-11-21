@@ -44,6 +44,7 @@ import github.paroj.dsub2000.domain.ServerInfo;
 import github.paroj.dsub2000.receiver.AudioNoisyReceiver;
 import github.paroj.dsub2000.receiver.MediaButtonIntentReceiver;
 import github.paroj.dsub2000.util.ArtistRadioBuffer;
+import github.paroj.dsub2000.util.FileUtil;
 import github.paroj.dsub2000.util.ImageLoader;
 import github.paroj.dsub2000.util.Notifications;
 import github.paroj.dsub2000.util.SilentBackgroundTask;
@@ -198,6 +199,14 @@ public class DownloadService extends MediaLibraryService {
 	@Override
 	public void onCreate() {
 		super.onCreate();
+
+		// Satisfy a possible startForegroundService() request as early as possible; the rest
+		// of onCreate can take a while (playback engine, media router) and the OS only allows
+		// a few seconds for startForeground().
+		if(Build.VERSION.SDK_INT >= 26) {
+			Notifications.shutGoogleUpNotification(this);
+		}
+
 		setMediaNotificationProvider(new PlaybackNotificationProvider(this));
 
 		final SharedPreferences prefs = Util.getPreferences(this);
@@ -283,24 +292,27 @@ public class DownloadService extends MediaLibraryService {
 		shufflePlayBuffer = new ShufflePlayBuffer(this);
 		artistRadioBuffer = new ArtistRadioBuffer(this);
 		lifecycleSupport.onCreate();
-
-		if(Build.VERSION.SDK_INT >= 26) {
-			Notifications.shutGoogleUpNotification(this);
-		}
 	}
 
 	@Override
 	public int onStartCommand(Intent intent, int flags, int startId) {
 		super.onStartCommand(intent, flags, startId);
-		if (intent == null || Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())) {
+
+		// A start with startForegroundService() has to be answered with startForeground()
+		// within a few seconds, otherwise the OS kills the process with
+		// ForegroundServiceDidNotStartInTimeException. This service is usually started just
+		// to keep playback available while idle, so satisfy that requirement even when there
+		// is nothing to show. The playback notification itself is handled by Media3 below.
+		String action = intent == null ? null : intent.getAction();
+		if (Build.VERSION.SDK_INT >= 26 && !this.isForeground() && !"KEYCODE_MEDIA_START".equals(action)) {
+			Notifications.shutGoogleUpNotification(this);
+		}
+
+		if (intent == null || Intent.ACTION_MEDIA_BUTTON.equals(action)) {
 			return START_NOT_STICKY;
 		}
 		lifecycleSupport.onStart(intent);
 
-		String action = intent.getAction();
-		if(Build.VERSION.SDK_INT >= 26 && !this.isForeground() && !"KEYCODE_MEDIA_START".equals(action)) {
-			Notifications.shutGoogleUpNotification(this);
-		}
 		return START_NOT_STICKY;
 	}
 
@@ -383,17 +395,25 @@ public class DownloadService extends MediaLibraryService {
 		startService(context, new Intent(context, DownloadService.class));
 	}
 	public static void startService(Context context, Intent intent) {
-		PowerManager powerManager = (PowerManager) context.getSystemService(POWER_SERVICE);
-		if (Build.VERSION.SDK_INT < 26 || (powerManager != null && powerManager.isIgnoringBatteryOptimizations(intent.getPackage()))) {
+		try {
+			// Prefer a plain start. Callers in the foreground (the activities) don't need the
+			// service to become a foreground service, and startForegroundService() obliges the
+			// service to call startForeground() within a few seconds. An idle playback service
+			// doesn't do that, which caused ForegroundServiceDidNotStartInTimeException.
 			context.startService(intent);
-		} else {
+		} catch (IllegalStateException e) {
+			if (Build.VERSION.SDK_INT < 26) {
+				throw e;
+			}
+			// The caller is in the background (e.g. a broadcast receiver) and may only start
+			// a foreground service. onStartCommand() then has to post a notification promptly.
 			try {
 				context.startForegroundService(intent);
-			} catch (IllegalStateException e) {
-				if (Build.VERSION.SDK_INT >= 31 && e instanceof android.app.ForegroundServiceStartNotAllowedException) {
-					Log.w(TAG, "ForegroundServiceStartNotAllowedException: " + e.getMessage());
+			} catch (IllegalStateException foregroundException) {
+				if (Build.VERSION.SDK_INT >= 31 && foregroundException instanceof android.app.ForegroundServiceStartNotAllowedException) {
+					Log.w(TAG, "ForegroundServiceStartNotAllowedException: " + foregroundException.getMessage());
 				} else {
-					throw e;
+					throw foregroundException;
 				}
 			}
 		}
@@ -465,9 +485,10 @@ public class DownloadService extends MediaLibraryService {
 		boolean noNetwork = !Util.isOffline(this) && !Util.isNetworkConnected(this);
 		boolean warnNetwork = false;
 		List<DownloadFile> downloadFiles = new ArrayList<>();
+		FileUtil.SongFileBatch songFiles = new FileUtil.SongFileBatch(this);
 		for (MusicDirectory.Entry song : songs) {
 			if (song != null) {
-				DownloadFile downloadFile = new DownloadFile(this, song, save);
+				DownloadFile downloadFile = createDownloadFile(song, save, songFiles);
 				downloadFiles.add(downloadFile);
 				if (noNetwork && !warnNetwork) {
 					if (!downloadFile.isCompleteFileAvailable()) {
@@ -544,9 +565,14 @@ public class DownloadService extends MediaLibraryService {
 		}
 	}
 
+	private DownloadFile createDownloadFile(MusicDirectory.Entry song, boolean save, FileUtil.SongFileBatch songFiles) {
+		return new DownloadFile(this, song, save, songFiles.get(song));
+	}
+
 	synchronized void insertSessionQueue(int index, List<MusicDirectory.Entry> entries) {
+		FileUtil.SongFileBatch songFiles = new FileUtil.SongFileBatch(this);
 		for (MusicDirectory.Entry entry : entries) {
-			downloadList.add(index++, new DownloadFile(this, entry, false));
+			downloadList.add(index++, createDownloadFile(entry, false, songFiles));
 		}
 		if (currentPlaying == null && !downloadList.isEmpty()) {
 			setCurrentPlaying(0, false);
@@ -574,8 +600,9 @@ public class DownloadService extends MediaLibraryService {
 		List<DownloadFile> toAdd = new ArrayList<>();
 		List<DownloadFile> toUnpin = new ArrayList<>();
 
+		FileUtil.SongFileBatch songFiles = new FileUtil.SongFileBatch(this);
 		for (MusicDirectory.Entry song : songs) {
-			DownloadFile downloadFile = new DownloadFile(this, song, save);
+			DownloadFile downloadFile = createDownloadFile(song, save, songFiles);
 			if (!downloadFile.isWorkDone() || (downloadFile.shouldSave() && !downloadFile.isSaved())) {
 				// Only add to list if there is work to be done
 				toAdd.add(downloadFile);
@@ -1142,7 +1169,10 @@ public class DownloadService extends MediaLibraryService {
 		int from = Math.max(currentPlayingIndex - 10, 0);
 		int songsToKeep = Math.min(Math.max(Util.getPreloadCount(this), 20), downloadList.size());
 		int to = Math.max(Math.min(currentPlayingIndex + songsToKeep, downloadList.size()), 0);
-		List<DownloadFile> temp = downloadList.subList(from, to);
+		// subList() is a view of downloadList: addAll() would append the background
+		// downloads to the playback queue on every call (and duplicate them when
+		// called repeatedly).
+		List<DownloadFile> temp = new ArrayList<DownloadFile>(downloadList.subList(from, to));
 		temp.addAll(backgroundDownloadList);
 		return temp;
 	}
@@ -2089,9 +2119,7 @@ public class DownloadService extends MediaLibraryService {
 		serializeQueue(true);
 	}
 	public synchronized void serializeQueue(boolean serializeRemote) {
-		if(playerState == PlayerState.PAUSED) {
-			lifecycleSupport.serializeDownloadQueue(serializeRemote);
-		}
+		lifecycleSupport.serializeDownloadQueue(serializeRemote);
 	}
 
 	synchronized void handleError(Exception x) {
@@ -2176,10 +2204,18 @@ public class DownloadService extends MediaLibraryService {
 		// #136): the previous unconditional full-list scan stat'd every
 		// file on every checkDownloads() call.
 		if (!Util.isAllowedToDownload(this)) {
-			boolean skipNetworkCheck = allLocallyAvailable(downloadList)
+			boolean playbackCached = allLocallyAvailable(downloadList);
+			// Only warn when the device unexpectedly lost its usable network.
+			// Checking backgroundDownloadList here as well used to make this fire
+			// on every track change while listening to cached music, because an
+			// unfinished pin/sync job stays queued. Offline mode is a deliberate
+			// user choice, not a missing network, so it must not warn either.
+			if (!playbackCached && !Util.isOffline(this) && !Util.isNetworkConnected(this)) {
+				Util.toast(this, R.string.select_album_no_network);
+			}
+			boolean skipNetworkCheck = playbackCached
 					&& allLocallyAvailable(backgroundDownloadList);
 			if (!skipNetworkCheck) {
-				Util.toast(this, R.string.select_album_no_network);
 				return;
 			}
 		}

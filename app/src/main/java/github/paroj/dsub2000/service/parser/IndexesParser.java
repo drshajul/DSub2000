@@ -65,6 +65,9 @@ public class IndexesParser extends MusicDirectoryEntryParser {
             eventType = nextParseEvent();
             if (eventType == XmlPullParser.START_TAG) {
                 String name = getElementName();
+                if (handleNestedArtist(name)) {
+                    continue;
+                }
                 if ("indexes".equals(name) || "artists".equals(name)) {
                     changed = true;
                     lastModified = getLong("lastModified");
@@ -72,7 +75,7 @@ public class IndexesParser extends MusicDirectoryEntryParser {
                 } else if ("index".equals(name)) {
                     index = get("name");
 
-                } else if ("artist".equals(name)) {
+                } else if ("artist".equals(name) && !isInside("albumArtists") && !isInside("contributors")) {
                     Artist artist = new Artist();
                     artist.setId(get("id"));
                     artist.setName(get("name"));

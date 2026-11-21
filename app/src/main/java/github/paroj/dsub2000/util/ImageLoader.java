@@ -144,14 +144,14 @@ public class ImageLoader {
 			String hash;
 			if(entry.getAlbum() != null) {
 				hash = entry.getAlbum();
-			} else if(entry.getArtist() != null) {
-				hash = entry.getArtist();
+			} else if(entry.getDisplayArtist() != null) {
+				hash = entry.getDisplayArtist();
 			} else {
 				hash = entry.getId();
 			}
 			color = COLORS[Math.abs(hash.hashCode()) % COLORS.length];
 
-			return getUnknownImage(key, size, color, entry.getAlbum(), entry.getArtist());
+			return getUnknownImage(key, size, color, entry.getAlbum(), entry.getDisplayArtist());
 		}
 	}
 	private Bitmap getUnknownImage(String key, int size, int color, String topText, String bottomText) {
@@ -220,7 +220,7 @@ public class ImageLoader {
 	}
 	public SilentBackgroundTask loadImage(View view, MusicDirectory.Entry entry, boolean large, int size, boolean crossfade) {
 		if(entry != null && entry instanceof InternetRadioStation) {
-			// Continue on and load a null bitmap
+			// Radio stations may have their own cover art, but are never artists
 		}
 		// If we know this a artist, try to load artist info instead
 		// Folder IDs are not necessarily artist IDs, so only trust them when browsing by tags

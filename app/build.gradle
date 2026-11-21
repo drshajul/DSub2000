@@ -7,8 +7,8 @@ android {
 		applicationId "github.paroj.dsub2000"
 		minSdkVersion 24
 		targetSdkVersion 36
-		versionCode 221
-		versionName '5.8.0'
+		versionCode 222
+		versionName '5.8.1'
 		setProperty("archivesBaseName", "DSub2000_$versionName")
         resourceConfigurations += ['de', 'es', 'fr', 'hu', 'nl', 'pt-rPT', 'ru', 'sv', 'zh']
 		resValue 'string', 'account_type.subsonic', applicationId + ".subsonic"
@@ -26,12 +26,6 @@ android {
 	}
 	buildTypes {
 		release {
-			minifyEnabled true
-			shrinkResources true
-			proguardFiles 'proguard.cfg'
-			zipAlignEnabled true
-		}
-		fix {
 			minifyEnabled true
 			shrinkResources true
 			proguardFiles 'proguard.cfg'
@@ -85,7 +79,7 @@ dependencies {
 	implementation 'androidx.mediarouter:mediarouter:1.8.1'
 	implementation 'androidx.recyclerview:recyclerview:1.4.0'
 	implementation 'androidx.activity:activity:1.10.1'
-	implementation 'com.google.android.material:material:1.13.0'
+	implementation 'com.google.android.material:material:1.14.0'
 	googleImplementation 'com.google.android.gms:play-services-cast-framework:22.1.0'
 	googleImplementation "androidx.media3:media3-cast:$media3Version"
 	implementation 'com.sothree.slidinguppanel:library:3.4.0'
@@ -95,9 +89,9 @@ dependencies {
 	implementation 'org.eclipse.jetty:jetty-client:9.4.14.v20181114'
 	implementation 'javax.servlet:javax.servlet-api:4.0.1'
 	implementation 'androidx.vectordrawable:vectordrawable:1.2.0'
-	implementation 'org.jupnp:org.jupnp:3.0.3'
-	implementation 'org.jupnp:org.jupnp.support:3.0.3'
-	implementation 'org.jupnp:org.jupnp.android:3.0.3'
+	implementation 'org.jupnp:org.jupnp:3.0.5'
+	implementation 'org.jupnp:org.jupnp.support:3.0.5'
+	implementation 'org.jupnp:org.jupnp.android:3.0.5'
 	androidTestImplementation "androidx.test:runner:1.5.2"
 	androidTestImplementation "androidx.test:rules:1.5.0"
 	androidTestImplementation group: 'org.jetbrains.kotlin', name: 'kotlin-stdlib', version: '1.7.10'

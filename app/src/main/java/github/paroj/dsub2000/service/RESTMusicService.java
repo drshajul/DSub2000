@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -60,6 +61,7 @@ import github.paroj.dsub2000.service.parser.LyricsListParser;
 import github.paroj.dsub2000.service.parser.LyricsParser;
 import github.paroj.dsub2000.service.parser.MusicDirectoryParser;
 import github.paroj.dsub2000.service.parser.MusicFoldersParser;
+import github.paroj.dsub2000.service.parser.OpenSubsonicExtensionsParser;
 import github.paroj.dsub2000.service.parser.PlayQueueParser;
 import github.paroj.dsub2000.service.parser.PlaylistParser;
 import github.paroj.dsub2000.service.parser.PlaylistsParser;
@@ -71,6 +73,7 @@ import github.paroj.dsub2000.service.parser.SearchResult2Parser;
 import github.paroj.dsub2000.service.parser.SearchResultParser;
 import github.paroj.dsub2000.service.parser.ShareParser;
 import github.paroj.dsub2000.service.parser.StarredListParser;
+import github.paroj.dsub2000.service.parser.SubsonicRESTException;
 import github.paroj.dsub2000.service.parser.TopSongsParser;
 import github.paroj.dsub2000.service.parser.UserParser;
 import github.paroj.dsub2000.service.parser.VideosParser;
@@ -257,6 +260,45 @@ public class RESTMusicService implements MusicService {
         } finally {
             Util.close(reader);
         }
+    }
+
+    @Override
+    public Set<String> getOpenSubsonicExtensions(Context context, ProgressListener progressListener) throws Exception {
+        int instance = getInstance(context);
+        ServerInfo serverInfo = ServerInfo.getServerInfo(context, instance);
+        if (serverInfo != null && serverInfo.getOpenSubsonicExtensions() != null) {
+            return serverInfo.getOpenSubsonicExtensions();
+        }
+
+        Reader reader = getReader(context, progressListener, "getOpenSubsonicExtensions");
+        try {
+            Set<String> extensions = new OpenSubsonicExtensionsParser(context, instance).parse(reader);
+            saveOpenSubsonicExtensions(context, instance, extensions);
+            return extensions;
+        } catch (SubsonicRESTException e) {
+            if (e.getCode() != 0) {
+                throw e;
+            }
+            // The server answered but does not implement the endpoint.
+            return Collections.emptySet();
+        } finally {
+            Util.close(reader);
+        }
+    }
+
+    private void saveOpenSubsonicExtensions(Context context, int instance, Set<String> extensions) {
+        if (extensions.isEmpty()) {
+            // Don't cache a negative result: a server update may add the
+            // extension without changing the Subsonic API version.
+            return;
+        }
+
+        ServerInfo serverInfo = ServerInfo.getServerInfo(context, instance);
+        if (serverInfo == null) {
+            serverInfo = new ServerInfo();
+        }
+        serverInfo.setOpenSubsonicExtensions(extensions);
+        serverInfo.saveServerInfo(context, instance, true);
     }
 
     @Override
@@ -769,32 +811,71 @@ public class RESTMusicService implements MusicService {
 	}
 
     @Override
-    public MusicDirectory getSongList(String type, int size, int offset, Context context, ProgressListener progressListener) throws Exception {
+    public MusicDirectory getSongList(String type, String extra, int size, int offset, Context context, ProgressListener progressListener) throws Exception {
         List<String> names = new ArrayList<String>();
         List<Object> values = new ArrayList<Object>();
 
         names.add("size");
-        values.add(size);
+        values.add(Math.min(size, 500));
         names.add("offset");
         values.add(offset);
 
+        int instance = getInstance(context);
         String method;
-        switch(type) {
-			case MainFragment.SONGS_NEWEST:
-				method = "getNewaddedSongs";
-				break;
-			case MainFragment.SONGS_TOP_PLAYED:
-				method = "getTopplayedSongs";
-				break;
-			case MainFragment.SONGS_RECENT:
-				method = "getLastplayedSongs";
-				break;
-			case MainFragment.SONGS_FREQUENT:
-				method = "getMostplayedSongs";
-				break;
-			default:
-				method = "getNewaddedSongs";
-		}
+        if(ServerInfo.hasOpenSubsonicExtension(context, Constants.OPENSUBSONIC_EXTENSION_SONG_LISTS, instance)) {
+            String apiType;
+            switch(type) {
+                case MainFragment.SONGS_NEWEST:
+                    apiType = "newest";
+                    break;
+                case MainFragment.SONGS_RECENT:
+                    apiType = "recent";
+                    break;
+                case MainFragment.SONGS_FREQUENT:
+                    apiType = "frequent";
+                    break;
+                case MainFragment.SONGS_HIGHEST:
+                    apiType = "highest";
+                    break;
+                case MainFragment.SONGS_ALPHABETICAL:
+                    apiType = "alphabeticalByName";
+                    break;
+                case MainFragment.SONGS_YEARS:
+                    apiType = "byYear";
+                    // Newest first, like the album lists
+                    int decade = Integer.parseInt(extra);
+                    names.add("fromYear");
+                    values.add(decade + 9);
+                    names.add("toYear");
+                    values.add(decade);
+                    break;
+                default:
+                    throw new Exception("Song list type '" + type + "' is not supported by this server");
+            }
+
+            method = "getSongList";
+            names.add("type");
+            values.add(apiType);
+        } else if(ServerInfo.isMadsonic6(context, instance)) {
+            switch(type) {
+                case MainFragment.SONGS_NEWEST:
+                    method = "getNewaddedSongs";
+                    break;
+                case MainFragment.SONGS_TOP_PLAYED:
+                    method = "getTopplayedSongs";
+                    break;
+                case MainFragment.SONGS_RECENT:
+                    method = "getLastplayedSongs";
+                    break;
+                case MainFragment.SONGS_FREQUENT:
+                    method = "getMostplayedSongs";
+                    break;
+                default:
+                    method = "getNewaddedSongs";
+            }
+        } else {
+            throw new Exception("Song lists are not supported by this server");
+        }
 
         Reader reader = getReader(context, progressListener, method, names, values, true);
         try {
@@ -2108,7 +2189,7 @@ public class RESTMusicService implements MusicService {
 
 		SharedPreferences prefs = Util.getPreferences(context);
 		int instance = getInstance(context);
-		boolean authHeader = prefs.getBoolean(Constants.PREFERENCES_KEY_SERVER_AUTHHEADER + instance, true);
+		boolean authHeader = Util.isAuthHeaderEnabled(context, instance);
 		if(authHeader) {
 			String username = prefs.getString(Constants.PREFERENCES_KEY_USERNAME + instance, null);
 			String password = prefs.getString(Constants.PREFERENCES_KEY_PASSWORD + instance, null);
